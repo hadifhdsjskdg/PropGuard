@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PropGuard — Prop-Firm Eval Guard &amp; Strategy Stress-Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #090D16;
+    color: #F1F5F9;
+  }
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    opacity: 0.4;
+  }
+  .tab-active {
+    background-color: #1E293B;
+    color: #FFFFFF;
+    border-color: #3B82F6;
+  }
+  .preset-active {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: #10B981;
+    color: #34D399;
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#090D16]/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold mono text-sm">PG</div>
+        <div>
+          <div class="font-bold text-base tracking-tight text-white leading-none">PropGuard</div>
+          <div class="text-xs text-slate-400 mt-0.5">Eval Guard &amp; Monte Carlo Stress-Tester</div>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-lg border border-slate-800" aria-label="Main views">
+        <button id="tab-sim" type="button" class="tab-btn tab-active px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium border border-transparent transition">Monte Carlo Sim</button>
+        <button id="tab-csv" type="button" class="tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent transition">CSV Rule Audit</button>
+        <button id="tab-calc" type="button" class="tab-btn px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium text-slate-400 hover:text-white border border-transparent transition">Consistency Calc</button>
+      </nav>
+
+      <button id="btn-pro-modal" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition">
+        <span>Pro Tier ($25/mo)</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Shared Firm Preset Bar -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Prop-Firm Rule Preset (2026 Verified)</h2>
+          <p id="preset-summary" class="text-sm text-slate-200 mt-0.5">Topstep 50K Combine: $3,000 target · $2,000 EOD trailing MLL · $1,000 DLL · 55% consistency cap</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-preset="topstep50k" class="preset-btn preset-active px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-medium transition">Topstep 50K</button>
+          <button type="button" data-preset="mffu50k" class="preset-btn px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white text-xs font-medium transition">MFFU 50K Flex</button>
+          <button type="button" data-preset="apex50k" class="preset-btn px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white text-xs font-medium transition">Apex 50K Eval</button>
+          <button type="button" data-preset="custom" class="preset-btn px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white text-xs font-medium transition">Custom Rules</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: MONTE CARLO SIMULATOR ==================== -->
+    <section id="view-sim" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Controls Panel -->
+        <div class="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-xl p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <h1 class="text-base font-bold text-white">Simulation Inputs</h1>
+            <span class="mono text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">1,000 Runs</span>
+          </div>
+
+          <div class="space-y-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Firm Evaluation Rules</div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block">
+                <span class="text-xs text-slate-400">Profit Target ($)</span>
+                <input id="in-target" type="number" min="250" step="100" value="3000" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Max Drawdown ($)</span>
+                <input id="in-mll" type="number" min="200" step="100" value="2000" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Daily Loss Limit ($)</span>
+                <input id="in-dll" type="number" min="0" step="100" value="1000" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Consistency Cap (%)</span>
+                <input id="in-cons" type="number" min="0" max="100" step="5" value="55" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block">
+                <span class="text-xs text-slate-400">Drawdown Type</span>
+                <select id="in-ddmode" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                  <option value="eod">EOD Trailing</option>
+                  <option value="intraday">Intraday Trailing</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Eval Cost / Reset ($)</span>
+                <input id="in-fee" type="number" min="0" step="10" value="49" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+            </div>
+          </div>
+
+          <hr class="border-slate-800">
+
+          <div class="space-y-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Your Strategy Edge</div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">Win Rate</span>
+                <span id="lbl-wr" class="mono text-emerald-400 font-semibold">52%</span>
+              </div>
+              <input id="in-wr" type="range" min="20" max="80" step="1" value="52" class="w-full accent-emerald-500">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block">
+                <span class="text-xs text-slate-400">Avg Win ($)</span>
+                <input id="in-win" type="number" min="10" step="25" value="350" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-emerald-400 focus:outline-none focus:border-emerald-500">
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Avg Loss ($)</span>
+                <input id="in-loss" type="number" min="10" step="25" value="250" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-rose-400 focus:outline-none focus:border-rose-500">
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Trades / Day</span>
+                <input id="in-tpd" type="number" min="1" max="20" step="1" value="3" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+              <label class="block">
+                <span class="text-xs text-slate-400">Max Horizon (Days)</span>
+                <input id="in-days" type="number" min="5" max="90" step="5" value="30" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+              </label>
+            </div>
+            <div class="flex items-center justify-between text-xs bg-slate-950/90 border border-slate-800 rounded-lg px-3 py-2">
+              <span class="text-slate-400">Expectancy per Trade:</span>
+              <span id="lbl-exp" class="mono font-semibold text-emerald-400">+$62.00 (R:R 1.40)</span>
+            </div>
+          </div>
+
+          <button id="btn-run-sim" type="button" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-emerald-500/10">
+            Re-Run 1,000 Monte Carlo Paths
+          </button>
+        </div>
+
+        <!-- Right Results & Charts -->
+        <div class="lg:col-span-8 space-y-6">
+          <!-- KPI Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs text-slate-400">Pass Probability</div>
+              <div id="kpi-pass" class="mono text-2xl font-bold text-emerald-400 mt-1">--%</div>
+              <div id="kpi-verdict" class="text-xs text-slate-400 mt-1">Calculating...</div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs text-slate-400">Blowout Rate</div>
+              <div id="kpi-blow" class="mono text-2xl font-bold text-rose-400 mt-1">--%</div>
+              <div id="kpi-blow-sub" class="text-xs text-slate-400 mt-1">Drawdown / DLL</div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs text-slate-400">Median Days to Pass</div>
+              <div id="kpi-days" class="mono text-2xl font-bold text-white mt-1">--</div>
+              <div class="text-xs text-slate-400 mt-1">Among passing runs</div>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+              <div class="text-xs text-slate-400">Expected Cost / Pass</div>
+              <div id="kpi-cost" class="mono text-2xl font-bold text-amber-400 mt-1">--</div>
+              <div class="text-xs text-slate-400 mt-1">Avg eval fees incl. resets</div>
+            </div>
+          </div>
+
+          <!-- Chart 1: Equity Curves -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-sm font-bold text-white">Simulated Equity Paths (25 Sample Runs + Median)</h2>
+                <p class="text-xs text-slate-400">Tracks P&amp;L vs. profit target and initial drawdown threshold across trading days</p>
+              </div>
+              <span id="badge-consistency-note" class="text-xs mono px-2.5 py-1 rounded bg-slate-800 text-slate-300">Best-day cap: $1,650</span>
+            </div>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="chart-equity"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2 + Sizing Table -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+              <h2 class="text-sm font-bold text-white mb-1">Outcome Breakdown (1,000 Runs)</h2>
+              <p class="text-xs text-slate-400 mb-3">Pass speed vs. failure modes</p>
+              <div class="relative h-56">
+                <canvas id="chart-outcomes"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5 flex flex-col">
+              <h2 class="text-sm font-bold text-white mb-1">Position-Sizing Optimizer</h2>
+              <p class="text-xs text-slate-400 mb-3">Pass odds if you scale your contract size up or down</p>
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-left text-xs">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-slate-400 mono">
+                      <th class="py-2 pr-2">Scale</th>
+                      <th class="py-2 pr-2">Pass %</th>
+                      <th class="py-2 pr-2">Blow %</th>
+                      <th class="py-2">Est. Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sizing-table-body" class="divide-y divide-slate-800/70 mono">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CSV RULE AUDIT ==================== -->
+    <section id="view-csv" class="hidden space-y-6">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-base font-bold text-white">Upload TradingView, Tradovate, or Custom Trade CSV</h1>
+            <p class="text-xs text-slate-400 mt-1">Runs 100% locally in your browser—checks trailing drawdown, consistency caps, and losing streaks against your active firm preset.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-load-sample" type="button" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+              Load Sample MES CSV (45 Trades)
+            </button>
+            <label class="cursor-pointer px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition">
+              <span>Upload CSV File</span>
+              <input id="in-csv-file" type="file" accept=".csv,text/csv" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- CSV KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Net P&amp;L</div>
+          <div id="csv-net" class="mono text-xl font-bold text-white mt-1">$0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Win Rate / PF</div>
+          <div id="csv-wr" class="mono text-xl font-bold text-white mt-1">--</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Max Trailing DD</div>
+          <div id="csv-dd" class="mono text-xl font-bold text-white mt-1">$0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400">Best Day Share</div>
+          <div id="csv-cons" class="mono text-xl font-bold text-white mt-1">--%</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 col-span-2 sm:col-span-1">
+          <div class="text-xs text-slate-400">Eval Status</div>
+          <div id="csv-status" class="mono text-base font-bold text-emerald-400 mt-1.5">READY</div>
+        </div>
+      </div>
+
+      <!-- CSV Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+          <h2 class="text-sm font-bold text-white mb-1">Equity Curve vs. Trailing Drawdown Floor</h2>
+          <p class="text-xs text-slate-400 mb-3">Checks whether your balance ever touched the firm's liquidation floor</p>
+          <div class="relative h-64">
+            <canvas id="chart-csv-equity"></canvas>
+          </div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+          <h2 class="text-sm font-bold text-white mb-1">Daily P&amp;L &amp; Consistency Cap</h2>
+          <p class="text-xs text-slate-400 mb-3">Amber bars indicate single days exceeding your firm's consistency ceiling</p>
+          <div class="relative h-64">
+            <canvas id="chart-csv-daily"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostic Findings -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+        <h2 class="text-sm font-bold text-white mb-3">Automated Strategy &amp; Rule Diagnostics</h2>
+        <div id="csv-diagnostics" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CONSISTENCY CALCULATOR ==================== -->
+    <section id="view-calc" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div>
+            <h1 class="text-base font-bold text-white">Consistency Rule Calculator</h1>
+            <p class="text-xs text-slate-400 mt-1">Had one huge green day? Check how much extra profit you need to clear your firm's consistency cap without failing.</p>
+          </div>
+
+          <label class="block">
+            <span class="text-xs text-slate-400">Original Profit Target ($)</span>
+            <input id="calc-target" type="number" min="100" step="100" value="3000" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+          </label>
+          <label class="block">
+            <span class="text-xs text-slate-400">Firm Consistency Cap (% of Total Profit)</span>
+            <input id="calc-cap" type="number" min="10" max="100" step="5" value="50" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm mono text-white focus:outline-none focus:border-emerald-500">
+          </label>
+          <label class="block">
+            <span class="text-xs text-slate-400">Your Current Total Profit ($)</span>
+            <input id="calc-total" type="number" step="50" value="2400" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm mono text-emerald-400 focus:outline-none focus:border-emerald-500">
+          </label>
+          <label class="block">
+            <span class="text-xs text-slate-400">Your Best Single Trading Day ($)</span>
+            <input id="calc-best" type="number" min="0" step="50" value="1800" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm mono text-amber-400 focus:outline-none focus:border-amber-500">
+          </label>
+        </div>
+
+        <div class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-5">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-white">Live Compliance Verdict</h2>
+              <span id="calc-badge" class="mono text-xs px-2.5 py-1 rounded font-semibold">CHECKING</span>
+            </div>
+            <p id="calc-explanation" class="text-sm text-slate-300 mt-3 leading-relaxed"></p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+              <div class="text-xs text-slate-400">Current Best-Day Share</div>
+              <div id="calc-share" class="mono text-2xl font-bold text-white mt-1">--%</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+              <div class="text-xs text-slate-400">Adjusted Required Profit</div>
+              <div id="calc-req" class="mono text-2xl font-bold text-amber-400 mt-1">--</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+              <div class="text-xs text-slate-400">Additional Profit Needed</div>
+              <div id="calc-rem" class="mono text-2xl font-bold text-emerald-400 mt-1">--</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-4 text-xs text-slate-400 leading-relaxed">
+            <strong class="text-slate-200">Pro Tip:</strong> Never exceed <span id="calc-safe-day" class="mono text-emerald-400 font-semibold">$1,500</span> on any future session, or your required profit target will jump again. Setting a hard broker profit-lock at 90% of your daily cap prevents accidental over-shooting.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pro Tier Preview Modal -->
+  <div id="pro-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span class="mono text-xs text-emerald-400 uppercase tracking-wider font-semibold">PropGuard Pro Roadmap</span>
+        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">&times;</button>
+      </div>
+      <h3 class="text-xl font-bold text-white">Turn Free Traffic Into $25/mo Subscribers</h3>
+      <p class="text-sm text-slate-300 leading-relaxed">Everything you're testing right now is your free SEO lead magnet. When we deploy to Vercel + Supabase + Stripe, Pro unlocks:</p>
+      <ul class="space-y-2 text-sm text-slate-300">
+        <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">✓</span><span>Saved multi-account prop firm dashboards &amp; cloud CSV history</span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">✓</span><span>Time-of-day &amp; day-of-week profit leak heatmaps</span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">✓</span><span>Gemini AI post-session tilt &amp; rule-violation audits</span></li>
+      </ul>
+      <button id="btn-modal-ok" type="button" class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">
+        Back to Simulator
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-800 border border-emerald-500/50 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-xl"></div>
+
+<script>
+(function() {
+  const PRESETS = {
+    topstep50k: {
+      name: 'Topstep 50K Combine',
+      target: 3000, mll: 2000, dll: 1000, cons: 55, ddmode: 'eod', fee: 49,
+      summary: 'Topstep 50K Combine: $3,000 target · $2,000 EOD trailing MLL · $1,000 DLL · 55% consistency cap'
+    },
+    mffu50k: {
+      name: 'MFFU 50K Flex',
+      target: 3000, mll: 2000, dll: 0, cons: 50, ddmode: 'eod', fee: 77,
+      summary: 'MyFundedFutures 50K Flex: $3,000 target · $2,000 EOD trailing MLL · No DLL · 50% consistency cap'
+    },
+    apex50k: {
+      name: 'Apex 50K Eval',
+      target: 3000, mll: 2500, dll: 0, cons: 0, ddmode: 'intraday', fee: 167,
+      summary: 'Apex 50K Evaluation: $3,000 target · $2,500 Intraday trailing DD · No DLL · No eval consistency cap'
+    },
+    custom: {
+      name: 'Custom Rules',
+      target: 1500, mll: 1000, dll: 500, cons: 50, ddmode: 'eod', fee: 75,
+      summary: 'Custom Evaluation Rules: Edit any parameter below to match 25K, 50K, 100K, or 150K prop firms'
+    }
+  };
+
+  let equityChart = null;
+  let outcomesChart = null;
+  let csvEquityChart = null;
+  let csvDailyChart = null;
+  let currentCsvTrades = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+  }
+
+  function fmtUSD(v) {
+    const sign = v < 0 ? '-' : '';
+    return sign + '$' + Math.abs(Math.round(v)).toLocaleString('en-US');
+  }
+
+  // ---- TAB SWITCHING ----
+  const tabs = [
+    { btn: 'tab-sim', view: 'view-sim' },
+    { btn: 'tab-csv', view: 'view-csv' },
+    { btn: 'tab-calc', view: 'view-calc' }
+  ];
+  tabs.forEach(({ btn, view }) => {
+    $(btn).addEventListener('click', () => {
+      tabs.forEach(t => {
+        $(t.btn).classList.remove('tab-active', 'text-white');
+        $(t.btn).classList.add('text-slate-400');
+        $(t.view).classList.add('hidden');
+      });
+      $(btn).classList.add('tab-active');
+      $(btn).classList.remove('text-slate-400');
+      $(view).classList.remove('hidden');
+      if (view === 'view-csv' && currentCsvTrades.length === 0) {
+        loadSampleCsv();
+      }
+      if (view === 'view-calc') {
+        updateConsistencyCalc();
+      }
+    });
+  });
+
+  // ---- MODAL ----
+  $('btn-pro-modal').addEventListener('click', () => $('pro-modal').classList.remove('hidden'));
+  $('btn-close-modal').addEventListener('click', () => $('pro-modal').classList.add('hidden'));
+  $('btn-modal-ok').addEventListener('click', () => $('pro-modal').classList.add('hidden'));
+  $('pro-modal').addEventListener('click', (e) => {
+    if (e.target === $('pro-modal')) $('pro-modal').classList.add('hidden');
+  });
+
+  // ---- PRESET BUTTONS ----
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-preset');
+      const p = PRESETS[key];
+      if (!p) return;
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.remove('preset-active');
+        b.classList.add('bg-slate-800/60', 'text-slate-300');
+      });
+      btn.classList.add('preset-active');
+      btn.classList.remove('bg-slate-800/60', 'text-slate-300');
+
+      $('in-target').value = p.target;
+      $('in-mll').value = p.mll;
+      $('in-dll').value = p.dll;
+      $('in-cons').value = p.cons;
+      $('in-ddmode').value = p.ddmode;
+      $('in-fee').value = p.fee;
+      $('preset-summary').textContent = p.summary;
+
+      $('calc-target').value = p.target;
+      $('calc-cap').value = p.cons > 0 ? p.cons : 50;
+
+      runMonteCarlo();
+      if (currentCsvTrades.length > 0) renderCsvAudit(currentCsvTrades);
+      updateConsistencyCalc();
+      showToast('Applied ' + p.name + ' rules');
+    });
+  });
+
+  // ---- MONTE CARLO ENGINE ----
+  function getSimParams(scale = 1.0) {
+    return {
+      target: Math.max(100, Number($('in-target').value) || 3000),
+      mll: Math.max(100, Number($('in-mll').value) || 2000),
+      dll: Math.max(0, Number($('in-dll').value) || 0),
+      cons: Math.min(100, Math.max(0, Number($('in-cons').value) || 0)),
+      ddmode: $('in-ddmode').value,
+      fee: Math.max(0, Number($('in-fee').value) || 0),
+      wr: Math.min(95, Math.max(5, Number($('in-wr').value) || 50)) / 100,
+      avgWin: Math.max(5, (Number($('in-win').value) || 350) * scale),
+      avgLoss: Math.max(5, (Number($('in-loss').value) || 250) * scale),
+      tpd: Math.max(1, Math.min(30, Number($('in-tpd').value) || 3)),
+      maxDays: Math.max(5, Math.min(120, Number($('in-days').value) || 30))
+    };
+  }
+
+  function simulateBatch(p, numRuns = 1000, captureSamples = true) {
+    let passedFast = 0, passedMed = 0, passedSlow = 0, blewDD = 0, blewDLL = 0, timedOut = 0;
+    const passDays = [];
+    const samplePaths = [];
+    const dayMatrix = Array.from({ length: p.maxDays + 1 }, () => []);
+
+    for (let r = 0; r < numRuns; r++) {
+      let equity = 0;
+      let peak = 0;
+      let floor = -p.mll;
+      let bestDay = 0;
+      let status = 'timeout';
+      let finishedDay = p.maxDays;
+      const path = captureSamples && r < 25 ? [0] : null;
+      dayMatrix[0].push(0);
+
+      for (let d = 1; d <= p.maxDays; d++) {
+        let dayPnL = 0;
+        let breached = false;
+
+        for (let t = 0; t < p.tpd; t++) {
+          const isWin = Math.random() < p.wr;
+          // Add slight realistic variance (+/- 15%) around avg win/loss
+          const jitter = 0.85 + Math.random() * 0.30;
+          const pnl = isWin ? p.avgWin * jitter : -p.avgLoss * jitter;
+          equity += pnl;
+          dayPnL += pnl;
+
+          if (p.ddmode === 'intraday') {
+            if (equity > peak) {
+              peak = equity;
+              floor = Math.min(0, peak - p.mll);
+            }
+          }
+
+          if (equity <= floor) {
+            status = 'dd';
+            breached = true;
+            finishedDay = d;
+            break;
+          }
+          if (p.dll > 0 && dayPnL <= -p.dll) {
+            status = 'dll';
+            breached = true;
+            finishedDay = d;
+            break;
+          }
+        }
+
+        if (!breached && p.ddmode === 'eod') {
+          if (equity > peak) {
+            peak = equity;
+            floor = Math.min(0, peak - p.mll);
+          }
+        }
+
+        if (dayPnL > bestDay) bestDay = dayPnL;
+        if (path) path.push(Math.round(equity));
+        dayMatrix[d].push(equity);
+
+        if (breached) {
+          for (let rem = d + 1; rem <= p.maxDays; rem++) {
+            dayMatrix[rem].push(equity);
+          }
+          break;
+        }
+
+        // Check pass condition (target met AND consistency cap satisfied)
+        const consOK = p.cons === 0 || (equity > 0 && (bestDay / equity) <= (p.cons / 100) + 0.0001);
+        if (equity >= p.target && consOK) {
+          status = 'pass';
+          finishedDay = d;
+          for (let rem = d + 1; rem <= p.maxDays; rem++) {
+            dayMatrix[rem].push(equity);
+          }
+          break;
+        }
+      }
+
+      if (path) samplePaths.push({ status, data: path });
+
+      if (status === 'pass') {
+        passDays.push(finishedDay);
+        if (finishedDay <= 5) passedFast++;
+        else if (finishedDay <= 15) passedMed++;
+        else passedSlow++;
+      } else if (status === 'dd') {
+        blewDD++;
+      } else if (status === 'dll') {
+        blewDLL++;
+      } else {
+        timedOut++;
+      }
+    }
+
+    const totalPass = passedFast + passedMed + passedSlow;
+    const totalBlow = blewDD + blewDLL;
+    passDays.sort((a, b) => a - b);
+    const medianDays = passDays.length ? passDays[Math.floor(passDays.length / 2)] : null;
+    const passRate = (totalPass / numRuns) * 100;
+    const blowRate = (totalBlow / numRuns) * 100;
+    const estCost = passRate > 0 ? p.fee / (passRate / 100) : Infinity;
+
+    const medianCurve = dayMatrix.map(arr => {
+      arr.sort((a, b) => a - b);
+      return Math.round(arr[Math.floor(arr.length / 2)] || 0);
+    });
+
+    return {
+      passRate, blowRate, medianDays, estCost,
+      counts: [passedFast, passedMed, passedSlow, blewDD, blewDLL, timedOut],
+      samplePaths, medianCurve
+    };
+  }
+
+  function runMonteCarlo() {
+    const p = getSimParams(1.0);
+    $('lbl-wr').textContent = Math.round(p.wr * 100) + '%';
+    const exp = (p.wr * p.avgWin) - ((1 - p.wr) * p.avgLoss);
+    const rr = p.avgLoss > 0 ? (p.avgWin / p.avgLoss) : 0;
+    $('lbl-exp').textContent = (exp >= 0 ? '+' : '') + fmtUSD(exp) + ' (R:R ' + rr.toFixed(2) + ')';
+    $('lbl-exp').className = 'mono font-semibold ' + (exp >= 0 ? 'text-emerald-400' : 'text-rose-400');
+
+    const bestCap = p.cons > 0 ? fmtUSD(p.target * (p.cons / 100)) : 'None';
+    $('badge-consistency-note').textContent = 'Best-day cap: ' + bestCap;
+
+    const res = simulateBatch(p, 1000, true);
+
+    $('kpi-pass').textContent = res.passRate.toFixed(1) + '%';
+    $('kpi-pass').className = 'mono text-2xl font-bold mt-1 ' + (res.passRate >= 55 ? 'text-emerald-400' : res.passRate >= 30 ? 'text-amber-400' : 'text-rose-400');
+    $('kpi-verdict').textContent = res.passRate >= 60 ? 'Strong eval odds' : res.passRate >= 35 ? 'Moderate risk — tune size' : 'High blowout risk';
+    $('kpi-blow').textContent = res.blowRate.toFixed(1) + '%';
+    $('kpi-blow-sub').textContent = res.counts[3] + ' DD · ' + res.counts[4] + ' DLL';
+    $('kpi-days').textContent = res.medianDays !== null ? res.medianDays + 'd' : 'N/A';
+    $('kpi-cost').textContent = isFinite(res.estCost) ? fmtUSD(res.estCost) : '∞';
+
+    // Render Equity Chart
+    const labels = Array.from({ length: p.maxDays + 1 }, (_, i) => 'D' + i);
+    const datasets = res.samplePaths.map(sp => ({
+      data: sp.data,
+      borderColor: sp.status === 'pass' ? 'rgba(16,185,129,0.22)' : sp.status === 'timeout' ? 'rgba(148,163,184,0.18)' : 'rgba(244,63,94,0.18)',
+      borderWidth: 1.2,
+      pointRadius: 0,
+      tension: 0.15,
+      fill: false
+    }));
+    datasets.push({
+      label: 'Median Path',
+      data: res.medianCurve,
+      borderColor: '#38BDF8',
+      borderWidth: 2.8,
+      pointRadius: 0,
+      tension: 0.2,
+      fill: false
+    });
+    datasets.push({
+      label: 'Profit Target',
+      data: labels.map(() => p.target),
+      borderColor: '#10B981',
+      borderDash: [6, 4],
+      borderWidth: 1.5,
+      pointRadius: 0
+    });
+    datasets.push({
+      label: 'Initial MLL Floor',
+      data: labels.map(() => -p.mll),
+      borderColor: '#F43F5E',
+      borderDash: [6, 4],
+      borderWidth: 1.5,
+      pointRadius: 0
+    });
+
+    if (equityChart) equityChart.destroy();
+    equityChart = new Chart($('chart-equity'), {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: {
+            display: true,
+            labels: {
+              color: '#94A3B8',
+              boxWidth: 12,
+              filter: (item) => Boolean(item.text)
+            }
+          },
+          tooltip: { enabled: false }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(51,65,85,0.3)' }, ticks: { color: '#94A3B8', maxTicksLimit: 10 } },
+          y: {
+            grid: { color: 'rgba(51,65,85,0.3)' },
+            ticks: { color: '#94A3B8', callback: (v) => fmtUSD(v) }
+          }
+        }
+      }
+    });
+
+    // Render Outcomes Bar Chart
+    if (outcomesChart) outcomesChart.destroy();
+    outcomesChart = new Chart($('chart-outcomes'), {
+      type: 'bar',
+      data: {
+        labels: ['Pass ≤5d', 'Pass 6-15d', 'Pass 16+d', 'Blew DD', 'Blew DLL', 'Timed Out'],
+        datasets: [{
+          data: res.counts,
+          backgroundColor: ['#10B981', '#34D399', '#059669', '#F43F5E', '#FB7185', '#64748B'],
+          borderRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 11 } } },
+          y: { grid: { color: 'rgba(51,65,85,0.3)' }, ticks: { color: '#94A3B8' } }
+        }
+      }
+    });
+
+    // Render Position Sizing Sensitivity Table
+    const scales = [0.5, 0.75, 1.0, 1.25, 1.5];
+    const rows = scales.map(sc => {
+      const sp = getSimParams(sc);
+      const r = simulateBatch(sp, 300, false);
+      return { sc, passRate: r.passRate, blowRate: r.blowRate, estCost: r.estCost };
+    });
+    const bestPass = Math.max(...rows.map(r => r.passRate));
+    $('sizing-table-body').innerHTML = rows.map(r => {
+      const isBest = r.passRate === bestPass && bestPass > 0;
+      return `<tr class="${isBest ? 'bg-emerald-500/10' : ''}">
+        <td class="py-2 pr-2 font-semibold ${r.sc === 1.0 ? 'text-sky-400' : 'text-slate-200'}">${r.sc.toFixed(2)}x${isBest ? ' ★' : ''}</td>
+        <td class="py-2 pr-2 ${r.passRate >= 55 ? 'text-emerald-400' : 'text-slate-200'}">${r.passRate.toFixed(1)}%</td>
+        <td class="py-2 pr-2 ${r.blowRate >= 40 ? 'text-rose-400' : 'text-slate-300'}">${r.blowRate.toFixed(1)}%</td>
+        <td class="py-2 text-amber-300">${isFinite(r.estCost) ? fmtUSD(r.estCost) : '∞'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Bind simulation inputs
+  ['in-target', 'in-mll', 'in-dll', 'in-cons', 'in-ddmode', 'in-fee', 'in-wr', 'in-win', 'in-loss', 'in-tpd', 'in-days'].forEach(id => {
+    $(id).addEventListener('input', runMonteCarlo);
+    $(id).addEventListener('change', runMonteCarlo);
+  });
+  $('btn-run-sim').addEventListener('click', () => {
+    runMonteCarlo();
+    showToast('Re-ran 1,000 fresh Monte Carlo simulations');
+  });
+
+  // ---- CSV PARSER & RULE AUDIT ----
+  function parseMoneyValue(raw) {
+    if (!raw) return NaN;
+    let cleaned = String(raw).trim();
+    const isParenNeg = /^\(.*\)$/.test(cleaned);
+    cleaned = cleaned.replace(/[()$,\s]/g, '');
+    const num = parseFloat(cleaned);
+    if (isNaN(num)) return NaN;
+    return isParenNeg ? -Math.abs(num) : num;
+  }
+
+  function parseCsvText(text) {
+    const lines = text.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (lines.length < 2) return [];
+    const splitLine = (line) => {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') inQ = !inQ;
+        else if (c === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+        else cur += c;
+      }
+      out.push(cur.trim());
+      return out;
+    };
+
+    const headers = splitLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const pnlIdx = headers.findIndex(h => ['netpnl', 'netprofit', 'profitusd', 'realizedpnl', 'pnl', 'profit', 'pl'].some(k => h === k || h.includes(k)));
+    const dateIdx = headers.findIndex(h => ['exittime', 'exitdate', 'closedate', 'datetime', 'date', 'time', 'day'].some(k => h.includes(k)));
+    const typeIdx = headers.findIndex(h => h === 'type' || h === 'action' || h === 'tradetype');
+
+    if (pnlIdx === -1) return [];
+
+    // Detect TradingView double-row exports (Entry + Exit rows repeating Profit USD)
+    const parsedRows = [];
+    let hasExitRows = false;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = splitLine(lines[i]);
+      if (cols.length <= pnlIdx) continue;
+      const typeVal = typeIdx !== -1 && cols[typeIdx] ? cols[typeIdx].toLowerCase() : '';
+      if (typeVal.includes('exit')) hasExitRows = true;
+      parsedRows.push({ cols, typeVal, rowIdx: i });
+    }
+
+    const trades = [];
+    for (const row of parsedRows) {
+      if (hasExitRows && !row.typeVal.includes('exit')) continue;
+      const pnl = parseMoneyValue(row.cols[pnlIdx]);
+      if (isNaN(pnl)) continue;
+      const rawDate = dateIdx !== -1 && row.cols[dateIdx] ? row.cols[dateIdx] : ('Day ' + String(Math.ceil(row.rowIdx / 3)).padStart(2, '0'));
+      const dayKey = rawDate.split(/[T ]/)[0];
+      const ts = Date.parse(rawDate);
+      trades.push({ day: dayKey, pnl, ts: isNaN(ts) ? row.rowIdx : ts, order: row.rowIdx });
+    }
+
+    // Sort chronologically (oldest first) so reverse-ordered TradingView exports compute trailing DD accurately
+    trades.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.order - b.order));
+    return trades;
+  }
+
+  function loadSampleCsv() {
+    const sample = [
+      'Date,Symbol,Side,PnL',
+      '2026-11-02,MES,Long,280', '2026-11-02,MES,Short,-190', '2026-11-02,MES,Long,340',
+      '2026-11-03,MES,Long,-240', '2026-11-03,MES,Long,-210', '2026-11-03,MES,Short,180',
+      '2026-11-04,MES,Long,420', '2026-11-04,MES,Long,390', '2026-11-04,MES,Short,-160',
+      '2026-11-05,MES,Short,510', '2026-11-05,MES,Short,460', '2026-11-05,MES,Long,310',
+      '2026-11-06,MES,Long,-260', '2026-11-06,MES,Short,-230', '2026-11-06,MES,Long,-180',
+      '2026-11-09,MES,Long,310', '2026-11-09,MES,Long,270', '2026-11-09,MES,Short,-150',
+      '2026-11-10,MES,Short,290', '2026-11-10,MES,Long,-220', '2026-11-10,MES,Long,380',
+      '2026-11-11,MES,Long,640', '2026-11-11,MES,Long,590', '2026-11-11,MES,Long,520',
+      '2026-11-12,MES,Short,-280', '2026-11-12,MES,Short,-250', '2026-11-12,MES,Long,140',
+      '2026-11-13,MES,Long,220', '2026-11-13,MES,Short,260', '2026-11-13,MES,Long,-170',
+      '2026-11-16,MES,Long,310', '2026-11-16,MES,Short,-200', '2026-11-16,MES,Long,240',
+      '2026-11-17,MES,Short,-190', '2026-11-17,MES,Long,330', '2026-11-17,MES,Long,210',
+      '2026-11-18,MES,Long,275', '2026-11-18,MES,Short,-185', '2026-11-18,MES,Long,190',
+      '2026-11-19,MES,Short,320', '2026-11-19,MES,Long,-210', '2026-11-19,MES,Long,260',
+      '2026-11-20,MES,Long,290', '2026-11-20,MES,Short,-160', '2026-11-20,MES,Long,215'
+    ].join('\n');
+    currentCsvTrades = parseCsvText(sample);
+    renderCsvAudit(currentCsvTrades);
+    showToast('Loaded 45 sample MES futures trades');
+  }
+
+  function renderCsvAudit(trades) {
+    if (!trades.length) return;
+    const p = getSimParams(1.0);
+    const dailyMap = new Map();
+    let wins = 0, grossWin = 0, grossLoss = 0, curLossStreak = 0, maxLossStreak = 0;
+
+    trades.forEach(tr => {
+      dailyMap.set(tr.day, (dailyMap.get(tr.day) || 0) + tr.pnl);
+      if (tr.pnl > 0) { wins++; grossWin += tr.pnl; curLossStreak = 0; }
+      else { grossLoss += Math.abs(tr.pnl); curLossStreak++; if (curLossStreak > maxLossStreak) maxLossStreak = curLossStreak; }
+    });
+
+    // Group trades by day in chronological order
+    const dayTradesMap = new Map();
+    trades.forEach(tr => {
+      if (!dayTradesMap.has(tr.day)) dayTradesMap.set(tr.day, []);
+      dayTradesMap.get(tr.day).push(tr.pnl);
+    });
+    const days = Array.from(dailyMap.entries());
+    let eq = 0, peak = 0, maxDD = 0, breachedDD = false, breachedDLL = false;
+    const eqSeries = [0], floorSeries = [-p.mll], dayLabels = ['Start'];
+    let bestDay = 0, worstDay = 0;
+
+    days.forEach(([day, dPnl]) => {
+      const tList = dayTradesMap.get(day) || [dPnl];
+      let intraDayPnL = 0;
+      for (const tp of tList) {
+        eq += tp;
+        intraDayPnL += tp;
+        if (p.ddmode === 'intraday') {
+          if (eq > peak) peak = eq;
+          const intraFloor = Math.min(0, peak - p.mll);
+          if (eq <= intraFloor) breachedDD = true;
+        }
+        const curDD = peak - eq;
+        if (curDD > maxDD) maxDD = curDD;
+        if (p.dll > 0 && intraDayPnL <= -p.dll) breachedDLL = true;
+      }
+      if (dPnl > bestDay) bestDay = dPnl;
+      if (dPnl < worstDay) worstDay = dPnl;
+      if (p.ddmode === 'eod') {
+        if (eq > peak) peak = eq;
+        const eodFloor = Math.min(0, peak - p.mll);
+        if (eq <= eodFloor) breachedDD = true;
+      }
+      const floor = Math.min(0, peak - p.mll);
+      eqSeries.push(Math.round(eq));
+      floorSeries.push(Math.round(floor));
+      dayLabels.push(day.length >= 10 ? day.slice(5) : day);
+    });
+
+    const wr = (wins / trades.length) * 100;
+    const pf = grossLoss > 0 ? grossWin / grossLoss : grossWin > 0 ? 9.99 : 0;
+    const bestShare = eq > 0 ? (bestDay / eq) * 100 : 0;
+    const consCap = p.cons;
+    const consBreached = consCap > 0 && eq > 0 && bestShare > consCap;
+    const dailyCapDollars = consCap > 0 ? p.target * (consCap / 100) : Infinity;
+
+    $('csv-net').textContent = (eq >= 0 ? '+' : '') + fmtUSD(eq);
+    $('csv-net').className = 'mono text-xl font-bold mt-1 ' + (eq >= 0 ? 'text-emerald-400' : 'text-rose-400');
+    $('csv-wr').textContent = wr.toFixed(0) + '% · ' + pf.toFixed(2);
+    $('csv-dd').textContent = '-' + fmtUSD(maxDD);
+    $('csv-dd').className = 'mono text-xl font-bold mt-1 ' + (maxDD >= p.mll ? 'text-rose-400' : 'text-white');
+    $('csv-cons').textContent = eq > 0 ? bestShare.toFixed(1) + '%' : 'N/A';
+    $('csv-cons').className = 'mono text-xl font-bold mt-1 ' + (consBreached ? 'text-amber-400' : 'text-emerald-400');
+
+    let statusText = 'IN PROGRESS', statusColor = 'text-sky-400';
+    if (breachedDD || breachedDLL) { statusText = 'RULE BREACH'; statusColor = 'text-rose-400'; }
+    else if (eq >= p.target && !consBreached) { statusText = 'PASSED EVAL'; statusColor = 'text-emerald-400'; }
+    else if (eq >= p.target && consBreached) { statusText = 'CONSISTENCY HOLD'; statusColor = 'text-amber-400'; }
+    $('csv-status').textContent = statusText;
+    $('csv-status').className = 'mono text-base font-bold mt-1.5 ' + statusColor;
+
+    // CSV Equity Chart
+    if (csvEquityChart) csvEquityChart.destroy();
+    csvEquityChart = new Chart($('chart-csv-equity'), {
+      type: 'line',
+      data: {
+        labels: dayLabels,
+        datasets: [
+          { label: 'Cumulative P&L', data: eqSeries, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.12)', borderWidth: 2.2, fill: true, tension: 0.2, pointRadius: 2 },
+          { label: 'Trailing DD Floor', data: floorSeries, borderColor: '#F43F5E', borderDash: [5, 4], borderWidth: 1.6, fill: false, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { labels: { color: '#94A3B8', boxWidth: 12 } } },
+        scales: {
+          x: { grid: { color: 'rgba(51,65,85,0.3)' }, ticks: { color: '#94A3B8' } },
+          y: { grid: { color: 'rgba(51,65,85,0.3)' }, ticks: { color: '#94A3B8', callback: v => fmtUSD(v) } }
+        }
+      }
+    });
+
+    // CSV Daily P&L Chart
+    if (csvDailyChart) csvDailyChart.destroy();
+    csvDailyChart = new Chart($('chart-csv-daily'), {
+      type: 'bar',
+      data: {
+        labels: days.map(([d]) => d.slice(5)),
+        datasets: [{
+          label: 'Daily P&L',
+          data: days.map(([, v]) => Math.round(v)),
+          backgroundColor: days.map(([, v]) => {
+            if (v < 0) return '#F43F5E';
+            if (consCap > 0 && v > dailyCapDollars) return '#F59E0B';
+            return '#10B981';
+          }),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#94A3B8' } },
+          y: { grid: { color: 'rgba(51,65,85,0.3)' }, ticks: { color: '#94A3B8', callback: v => fmtUSD(v) } }
+        }
+      }
+    });
+
+    // Diagnostics cards
+    const reqForCons = consCap > 0 ? Math.max(p.target, bestDay / (consCap / 100)) : p.target;
+    const extraNeeded = Math.max(0, reqForCons - eq);
+    $('csv-diagnostics').innerHTML = `
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider ${breachedDD ? 'text-rose-400' : 'text-emerald-400'}">Drawdown Check</div>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          Peak-to-valley drawdown was <strong class="mono text-white">-${fmtUSD(maxDD)}</strong> against your <strong class="mono text-white">${fmtUSD(p.mll)}</strong> firm limit. Worst single session was <strong class="mono text-rose-400">${fmtUSD(worstDay)}</strong>.
+        </p>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider ${consBreached ? 'text-amber-400' : 'text-emerald-400'}">Consistency Rule Audit</div>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          Best single day was <strong class="mono text-white">${fmtUSD(bestDay)}</strong> (${bestShare.toFixed(1)}% of total profit). ${consBreached ? 'Exceeds the ' + consCap + '% cap — you need <strong class="mono text-amber-300">' + fmtUSD(extraNeeded) + '</strong> more profit to clear.' : 'Cleanly compliant with your active firm cap.'}
+        </p>
+      </div>
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-sky-400">Streak &amp; Tilt Profile</div>
+        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+          Analyzed <strong class="mono text-white">${trades.length}</strong> trades across <strong class="mono text-white">${days.length}</strong> sessions. Longest red streak was <strong class="mono text-white">${maxLossStreak} trades</strong>. Keeping daily stop at 40% of MLL protects against consecutive red sessions.
+        </p>
+      </div>
+    `;
+  }
+
+  $('btn-load-sample').addEventListener('click', loadSampleCsv);
+  $('in-csv-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const parsed = parseCsvText(String(ev.target.result || ''));
+      if (!parsed.length) {
+        showToast('Could not detect a PnL/Profit column in that CSV');
+        return;
+      }
+      currentCsvTrades = parsed;
+      renderCsvAudit(parsed);
+      showToast('Audited ' + parsed.length + ' trades from ' + file.name);
+    };
+    reader.readAsText(file);
+  });
+
+  // ---- CONSISTENCY CALCULATOR ----
+  function updateConsistencyCalc() {
+    const target = Math.max(100, Number($('calc-target').value) || 3000);
+    const cap = Math.min(100, Math.max(10, Number($('calc-cap').value) || 50));
+    const total = Number($('calc-total').value) || 0;
+    const best = Math.max(0, Number($('calc-best').value) || 0);
+
+    const share = total > 0 ? (best / total) * 100 : (best > 0 ? 100 : 0);
+    const reqProfit = Math.max(target, best / (cap / 100));
+    const remaining = Math.max(0, reqProfit - total);
+    const safeDay = target * (cap / 100);
+
+    $('calc-share').textContent = total > 0 ? share.toFixed(1) + '%' : 'N/A';
+    $('calc-req').textContent = fmtUSD(reqProfit);
+    $('calc-rem').textContent = fmtUSD(remaining);
+    $('calc-safe-day').textContent = fmtUSD(safeDay);
+
+    const badge = $('calc-badge');
+    if (total >= reqProfit && share <= cap) {
+      badge.textContent = 'COMPLIANT & PASSED';
+      badge.className = 'mono text-xs px-2.5 py-1 rounded font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+      $('calc-explanation').textContent = 'Your total profit meets the target and your best single day is within the ' + cap + '% consistency ceiling. You are clear to pass or request payout.';
+    } else if (reqProfit > target) {
+      badge.textContent = 'TARGET ADJUSTED UP';
+      badge.className = 'mono text-xs px-2.5 py-1 rounded font-semibold bg-amber-500/20 text-amber-400 border border-amber-500/30';
+      $('calc-explanation').textContent = 'Because your best day (' + fmtUSD(best) + ') exceeds ' + cap + '% of the original ' + fmtUSD(target) + ' target, your required profit rises to ' + fmtUSD(reqProfit) + '. You need ' + fmtUSD(remaining) + ' more across future sessions (staying below ' + fmtUSD(best) + ' per day).';
+    } else {
+      badge.textContent = 'ON TRACK';
+      badge.className = 'mono text-xs px-2.5 py-1 rounded font-semibold bg-sky-500/20 text-sky-400 border border-sky-500/30';
+      $('calc-explanation').textContent = 'Your best day is safely under the ' + cap + '% cap. Earn ' + fmtUSD(remaining) + ' more without exceeding ' + fmtUSD(safeDay) + ' in a single session to pass cleanly.';
+    }
+  }
+
+  ['calc-target', 'calc-cap', 'calc-total', 'calc-best'].forEach(id => {
+    $(id).addEventListener('input', updateConsistencyCalc);
+  });
+
+  // Initial Boot
+  runMonteCarlo();
+  updateConsistencyCalc();
+})();
+</script>
+</body>
+</html>
